@@ -76,7 +76,7 @@ jobs:
           if patch.strip() not in s:
               if anchor not in s:
                   raise SystemExit("Cannot patch bootstrap: SDK root anchor not found")
-              s = s.replace(anchor, anchor + "\\n" + patch.rstrip(), 1)
+              s = s.replace(anchor, anchor + "\n" + patch.rstrip(), 1)
               p.write_text(s)
           PY
           docker run --rm --platform linux/amd64 \
