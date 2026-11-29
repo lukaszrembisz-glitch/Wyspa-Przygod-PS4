@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - "Wyspa_Przygod_GitHub_RepoRoot_v45.zip"
+      - ".github/workflows/import-and-build.yml"
 
 permissions:
   contents: read
@@ -30,6 +31,8 @@ jobs:
           test -s ps4_native/Dockerfile.build
           test -s ps4_native/bootstrap_and_build.sh
           test -s ps4_native/run_checks.sh
+          # Ubuntu 20.04 curl 7.68 does not support --retry-all-errors.
+          grep -RIl -- "--retry-all-errors" ps4_native | xargs -r sed -i "s/--retry-all-errors//g"
 
       - name: Run source and gameplay checks
         run: |
