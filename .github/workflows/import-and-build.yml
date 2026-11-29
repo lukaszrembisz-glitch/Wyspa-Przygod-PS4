@@ -58,7 +58,6 @@ jobs:
           prefix = r"""int main() {
               setvbuf(stdout,nullptr,_IONBF,0);
               g_faces.reserve(1024);
-              SDL_LogSetAllPriority(SDL_LOG_PRIORITY_INFO);
               SDL_Log("WYSPA: startup 0 - video init");
               if (SDL_Init(SDL_INIT_VIDEO)!=0) {
                   SDL_Log("WYSPA_FATAL: SDL_Init(VIDEO): %s", SDL_GetError());
@@ -78,7 +77,6 @@ jobs:
               g_renderer=SDL_CreateRenderer(g_window,0,SDL_RENDERER_ACCELERATED);
               if (!g_renderer) {
                   SDL_Log("WYSPA: accelerated renderer failed: %s; retrying default",SDL_GetError());
-                  SDL_ClearError();
                   g_renderer=SDL_CreateRenderer(g_window,0,0);
               }
               if (!g_renderer) {
@@ -97,14 +95,12 @@ jobs:
               SDL_RenderPresent(g_renderer);
 
               SDL_Log("WYSPA: startup 4 - optional controller subsystem");
-              if (SDL_InitSubSystem(SDL_INIT_GAMECONTROLLER)!=0) {
+              if (SDL_Init(SDL_INIT_GAMECONTROLLER)!=0) {
                   SDL_Log("WYSPA: controller subsystem unavailable: %s",SDL_GetError());
-                  SDL_ClearError();
               } else if (SDL_NumJoysticks()>0) {
                   g_controller=SDL_GameControllerOpen(0);
                   if (!g_controller) {
                       SDL_Log("WYSPA: no usable game controller: %s",SDL_GetError());
-                      SDL_ClearError();
                   }
               }
 
