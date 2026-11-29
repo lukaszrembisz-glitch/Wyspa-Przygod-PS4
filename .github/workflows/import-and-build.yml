@@ -58,19 +58,27 @@ jobs:
           s = p.read_text()
           anchor = '  export OO_PS4_TOOLCHAIN="$SDK_ROOT"'
           patch = '''
-            # v0.5.4 source tree carries runtime module PRXs in src/modules.
+            # The v0.5.4 release archive omits the prebuilt PRXs from bin/data/modules.
+            # Build the official OpenOrbis module sources with the pinned SDK tools.
             MODULE_SOURCE="$SDK_ROOT/src/modules"
             MODULE_DEST="$SDK_ROOT/bin/data/modules"
+            [[ -s "$MODULE_SOURCE/build-and-copy.sh" ]] || {
+              echo "OpenOrbis v0.5.4 module build script missing: $MODULE_SOURCE" >&2
+              exit 3
+            }
+            (
+              cd "$MODULE_SOURCE"
+              bash ./build-and-copy.sh
+            )
             mkdir -p "$MODULE_DEST"
             for module in libc.prx libSceFios2.prx; do
-              if [[ ! -s "$MODULE_DEST/$module" && -s "$MODULE_SOURCE/$module" ]]; then
-                cp "$MODULE_SOURCE/$module" "$MODULE_DEST/$module"
-              fi
-              [[ -s "$MODULE_DEST/$module" ]] || {
-                echo "Required OpenOrbis module missing in src/modules and bin/data/modules: $module" >&2
+              [[ -s "$MODULE_SOURCE/$module" ]] || {
+                echo "OpenOrbis module build did not produce: $MODULE_SOURCE/$module" >&2
                 exit 3
               }
-              echo "Using verified OpenOrbis SDK module: $MODULE_DEST/$module"
+              install -m 0644 "$MODULE_SOURCE/$module" "$MODULE_DEST/$module"
+              [[ -s "$MODULE_DEST/$module" ]] || exit 3
+              echo "Built official OpenOrbis module staged: $MODULE_DEST/$module"
             done
           '''
           if patch.strip() not in s:
