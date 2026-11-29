@@ -46,7 +46,8 @@ jobs:
           if nx == 0 or ny == 0:
               raise SystemExit(f"Geometry patch matched unexpectedly: x={nx}, y={ny}")
           p.write_text(s)
-         # Ubuntu 20.04 curl 7.68 does not support --retry-all-errors.
+          PY
+          # Ubuntu 20.04 curl 7.68 does not support --retry-all-errors.
           grep -RIl -- "--retry-all-errors" ps4_native | xargs -r sed -i "s/--retry-all-errors//g"
 
       - name: Run source and gameplay checks
