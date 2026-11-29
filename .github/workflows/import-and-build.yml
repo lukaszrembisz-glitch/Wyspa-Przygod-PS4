@@ -55,6 +55,27 @@ jobs:
           # Replace only the initialization/loop preamble; keep game logic and cleanup.
           old = s[start:end]
           old_loop = old[old.index("    Uint32 previous=SDL_GetTicks();"):]
+          old_loop = old_loop.replace(
+              "    while (running) {",
+              """    while (running) {
+                  if (controllerInitPending && diagnosticFrames >= 120) {
+                      controllerInitPending = false;
+                      SDL_Log("WYSPA: deferred controller init");
+                      if (SDL_Init(SDL_INIT_GAMECONTROLLER)==0 && SDL_NumJoysticks()>0) {
+                          g_controller=SDL_GameControllerOpen(0);
+                          if (!g_controller) SDL_Log("WYSPA: controller open failed: %s",SDL_GetError());
+                      } else {
+                          SDL_Log("WYSPA: controller backend unavailable: %s",SDL_GetError());
+                      }
+                  }"""
+          )
+          old_loop = old_loop.replace(
+              "        SDL_RenderPresent(g_renderer);",
+              """        SDL_RenderPresent(g_renderer);
+                  ++diagnosticFrames;
+                  if (diagnosticFrames==1 || diagnosticFrames==30 || diagnosticFrames==120)
+                      SDL_Log("WYSPA: rendered frame %u",diagnosticFrames);"""
+          )
           prefix = r"""int main() {
               setvbuf(stdout,nullptr,_IONBF,0);
               g_faces.reserve(1024);
@@ -94,17 +115,10 @@ jobs:
                   SDL_Log("WYSPA: initial clear failed: %s",SDL_GetError());
               SDL_RenderPresent(g_renderer);
 
-              SDL_Log("WYSPA: startup 4 - optional controller subsystem");
-              if (SDL_Init(SDL_INIT_GAMECONTROLLER)!=0) {
-                  SDL_Log("WYSPA: controller subsystem unavailable: %s",SDL_GetError());
-              } else if (SDL_NumJoysticks()>0) {
-                  g_controller=SDL_GameControllerOpen(0);
-                  if (!g_controller) {
-                      SDL_Log("WYSPA: no usable game controller: %s",SDL_GetError());
-                  }
-              }
-
-              SDL_Log("WYSPA: startup 5 - entering game loop");
+              // Delay DualShock enumeration until the video loop has rendered.
+              SDL_Log("WYSPA: startup 4 - entering game loop; controller deferred");
+              bool controllerInitPending = true;
+              unsigned int diagnosticFrames = 0;
           """ + old_loop
           s = s[:start] + prefix + s[end:]
           p.write_text(s)
