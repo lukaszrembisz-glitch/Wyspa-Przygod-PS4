@@ -127,14 +127,11 @@ jobs:
             -v "$GITHUB_WORKSPACE:/workspace" \
             -w /workspace \
             wyspa-przygod-openorbis:ci \
-            bash -lc 'mkdir -p "$HOME" "$WORK"; bash ps4_native/check-container-environment.sh; bash ps4_native/bootstrap_and_build.sh' \
+            bash -lc 'mkdir -p "$HOME" "$WORK"; bash ps4_native/check-container-environment.sh; bash ps4_native/bootstrap_and_build.sh; export OO_PS4_TOOLCHAIN="$WORK/openorbis/OpenOrbis/PS4Toolchain"; EBOOT_PATH=ps4_native/eboot.bin PKG_PATH=ps4_native/IV0000-WYSP00001_00-WYSPAPRZYGOD0001.pkg MANIFEST_PATH=ps4_native/build-manifest-container.txt bash ps4_native/write_build_manifest.sh' \
             2>&1 | tee ps4_native/build-container.log
           test -s ps4_native/eboot.bin
           test -s ps4_native/IV0000-WYSP00001_00-WYSPAPRZYGOD0001.pkg
-          EBOOT_PATH=ps4_native/eboot.bin \
-            PKG_PATH=ps4_native/IV0000-WYSP00001_00-WYSPAPRZYGOD0001.pkg \
-            MANIFEST_PATH=ps4_native/build-manifest-container.txt \
-            bash ps4_native/write_build_manifest.sh
+          test -s ps4_native/build-manifest-container.txt
 
       - name: Upload PKG, EBOOT and build evidence
         if: success()
