@@ -46,6 +46,70 @@ jobs:
           if nx == 0 or ny == 0:
               raise SystemExit(f"Geometry patch matched unexpectedly: x={nx}, y={ny}")
           p.write_text(s)
+          # Conservative PS4 startup: video first, controller optional, no forced vsync.
+          p = Path("ps4_native/src/main.cpp")
+          s = p.read_text()
+          start = s.index("int main() {")
+          end_marker = '\n    sceSystemServiceLoadExec("exit", nullptr);'
+          end = s.index(end_marker, start)
+          # Replace only the initialization/loop preamble; keep game logic and cleanup.
+          old = s[start:end]
+          old_loop = old[old.index("    Uint32 previous=SDL_GetTicks();"):]
+          prefix = r"""int main() {
+              setvbuf(stdout,nullptr,_IONBF,0);
+              g_faces.reserve(1024);
+              SDL_LogSetAllPriority(SDL_LOG_PRIORITY_INFO);
+              SDL_Log("WYSPA: startup 0 - video init");
+              if (SDL_Init(SDL_INIT_VIDEO)!=0) {
+                  SDL_Log("WYSPA_FATAL: SDL_Init(VIDEO): %s", SDL_GetError());
+                  return 10;
+              }
+
+              SDL_Log("WYSPA: startup 1 - create window");
+              g_window=SDL_CreateWindow("WYSPA PRZYGOD",SDL_WINDOWPOS_UNDEFINED,
+                  SDL_WINDOWPOS_UNDEFINED,SCREEN_W,SCREEN_H,0);
+              if (!g_window) {
+                  SDL_Log("WYSPA_FATAL: SDL_CreateWindow: %s",SDL_GetError());
+                  SDL_Quit();
+                  return 11;
+              }
+
+              SDL_Log("WYSPA: startup 2 - create accelerated renderer");
+              g_renderer=SDL_CreateRenderer(g_window,0,SDL_RENDERER_ACCELERATED);
+              if (!g_renderer) {
+                  SDL_Log("WYSPA: accelerated renderer failed: %s; retrying default",SDL_GetError());
+                  SDL_ClearError();
+                  g_renderer=SDL_CreateRenderer(g_window,0,0);
+              }
+              if (!g_renderer) {
+                  SDL_Log("WYSPA_FATAL: SDL_CreateRenderer: %s",SDL_GetError());
+                  SDL_DestroyWindow(g_window);
+                  SDL_Quit();
+                  return 12;
+              }
+
+              SDL_Log("WYSPA: startup 3 - first clear/present");
+              SDL_SetRenderDrawColor(g_renderer, 35, 115, 175, 255);
+              if (SDL_RenderClear(g_renderer)!=0)
+                  SDL_Log("WYSPA: initial clear failed: %s",SDL_GetError());
+              SDL_RenderPresent(g_renderer);
+
+              SDL_Log("WYSPA: startup 4 - optional controller subsystem");
+              if (SDL_InitSubSystem(SDL_INIT_GAMECONTROLLER)!=0) {
+                  SDL_Log("WYSPA: controller subsystem unavailable: %s",SDL_GetError());
+                  SDL_ClearError();
+              } else if (SDL_NumJoysticks()>0) {
+                  g_controller=SDL_GameControllerOpen(0);
+                  if (!g_controller) {
+                      SDL_Log("WYSPA: no usable game controller: %s",SDL_GetError());
+                      SDL_ClearError();
+                  }
+              }
+
+              SDL_Log("WYSPA: startup 5 - entering game loop");
+          """ + old_loop
+          s = s[:start] + prefix + s[end:]
+          p.write_text(s)
           PY
           # Ubuntu 20.04 curl 7.68 does not support --retry-all-errors.
           grep -RIl -- "--retry-all-errors" ps4_native | xargs -r sed -i "s/--retry-all-errors//g"
