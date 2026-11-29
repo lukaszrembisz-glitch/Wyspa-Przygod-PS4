@@ -4,15 +4,20 @@ Projekt gry 2D platformowej z kolorową oprawą low-poly 3D, przygotowywany jako
 
 ## Status
 
-- Przygotowany pakiet projektu: v45.
-- Zawiera kod gry, testy logiki, skrypty budowania, konfigurację kontenera i GitHub Actions.
-- Testy lokalne/mock i kontrola składni nie są równoznaczne z rzeczywistą kompilacją dla PS4.
+- Przygotowany pakiet źródłowy: v45 (35 plików).
+- Lokalne testy źródeł i logiki: 27/27 testów rozgrywki/renderera zaliczonych.
+- Kontrole workflow, składni skryptów, metadanych i konfiguracji kontenera zaliczone.
+- Kontrole używają mock SDK tam, gdzie jest to wymagane; nie oznacza to kompilacji dla PS4.
 - Rzeczywisty plik `EBOOT.BIN` ani `PKG` nie został jeszcze zbudowany ani zweryfikowany.
 
-## Następny krok
+## Jak uruchomić pełny build
 
-Przesłać pełną zawartość archiwum `Wyspa_Przygod_GitHub_RepoRoot_v45.zip` do katalogu głównego tego repozytorium, a następnie uruchomić workflow budowania i sprawdzić artefakty.
+1. Pobierz archiwum [Wyspa_Przygod_GitHub_RepoRoot_v45.zip](https://github.com/lukaszrembisz-glitch/Wyspa-Przygod-PS4/releases) (lub z rozmowy ChatGPT).
+2. Wgraj plik o dokładnej nazwie `Wyspa_Przygod_GitHub_RepoRoot_v45.zip` do katalogu głównego tego repozytorium.
+3. Po dodaniu archiwum workflow **Import and build Wyspa Przygód PS4** uruchomi się automatycznie. Można go też uruchomić ręcznie w zakładce Actions.
+
+Workflow sprawdzi archiwum, rozpakowuje pełne źródła, uruchomi testy, zbuduje środowisko OpenOrbis w Dockerze i spróbuje utworzyć EBOOT oraz PKG. Wyniki i logi pojawią się w sekcji Artifacts.
 
 ## Ważne
 
-To repozytorium jest na razie stroną startową/statusową. Pełne pliki źródłowe projektu nie zostały jeszcze przesłane.
+Na tę chwilę repozytorium zawiera plik README i workflow przygotowawczy. Pełne źródła v45 nadal trzeba wgrać jako archiwum ZIP. Nie należy traktować konfiguracji CI ani testów mock jako dowodu na działający build PS4.
