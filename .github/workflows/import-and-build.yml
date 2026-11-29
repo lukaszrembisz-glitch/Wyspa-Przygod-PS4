@@ -148,7 +148,7 @@ jobs:
           from pathlib import Path
           # Build a deliberately minimal SDL2 diagnostic app. This isolates
           # PS4/SDL startup and presentation from all game-world code.
-          minimal = r\'''#include <SDL2/SDL.h>
+          minimal = r'''#include <SDL2/SDL.h>
           #include <cstdio>
           #include <cstdlib>
           int main() {
