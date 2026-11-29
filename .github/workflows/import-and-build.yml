@@ -88,6 +88,8 @@ jobs:
                   return 12;
               }
 
+              if (SDL_RenderSetLogicalSize(g_renderer,SCREEN_W,SCREEN_H)!=0)
+                  SDL_Log("WYSPA: logical size unavailable: %s",SDL_GetError());
               SDL_Log("WYSPA: startup 3 - first clear/present");
               SDL_SetRenderDrawColor(g_renderer, 35, 115, 175, 255);
               if (SDL_RenderClear(g_renderer)!=0)
