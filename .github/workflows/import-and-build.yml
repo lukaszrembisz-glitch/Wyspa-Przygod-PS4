@@ -38,16 +38,15 @@ jobs:
           p = Path("ps4_native/src/main.cpp")
           s = p.read_text()
           if "#include <time.h>" not in s:
-              s = "#include <time.h>\\n" + s
-          s = re.sub(
-              r'p\\.x\\+std::cos\\(([^)]+)\\)\\*(outer|inner)',
-              r'static_cast<float>(p.x+std::cos(\\1)*\\2)', s)
-          s = re.sub(
-              r'p\\.y\\+std::sin\\(([^)]+)\\)\\*(outer|inner)',
-              r'static_cast<float>(p.y+std::sin(\\1)*\\2)', s)
+              s = "#include <time.h>" + chr(10) + s
+          if "#include <cmath>" not in s:
+              s = "#include <cmath>" + chr(10) + s
+          s, nx = re.subn(r"p\.x\+std::cos\(([^)]+)\)\*(outer|inner)", r"static_cast<float>(p.x+std::cos(\1)*\2)", s)
+          s, ny = re.subn(r"p\.y\+std::sin\(([^)]+)\)\*(outer|inner)", r"static_cast<float>(p.y+std::sin(\1)*\2)", s)
+          if nx == 0 or ny == 0:
+              raise SystemExit(f"Geometry patch matched unexpectedly: x={nx}, y={ny}")
           p.write_text(s)
-          PY
-          # Ubuntu 20.04 curl 7.68 does not support --retry-all-errors.
+         # Ubuntu 20.04 curl 7.68 does not support --retry-all-errors.
           grep -RIl -- "--retry-all-errors" ps4_native | xargs -r sed -i "s/--retry-all-errors//g"
 
       - name: Run source and gameplay checks
