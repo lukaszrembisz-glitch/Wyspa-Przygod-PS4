@@ -146,6 +146,38 @@ jobs:
           # by this project's Makefile; never generate placeholder PRX files.
           python3 - <<'PY'
           from pathlib import Path
+          # Build a deliberately minimal SDL2 diagnostic app. This isolates
+          # PS4/SDL startup and presentation from all game-world code.
+          minimal = r\'''#include <SDL2/SDL.h>
+          #include <cstdio>
+          #include <cstdlib>
+          int main() {
+              setvbuf(stdout, nullptr, _IONBF, 0);
+              SDL_Log("WYSPA_DIAG: SDL video init");
+              if (SDL_Init(SDL_INIT_VIDEO) != 0) return 20;
+              SDL_Window* w = SDL_CreateWindow("WYSPA DIAGNOSTYKA SDL2",
+                  SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED, 1280, 720, 0);
+              if (!w) { SDL_Log("WYSPA_DIAG: window: %s", SDL_GetError()); SDL_Quit(); return 21; }
+              SDL_Renderer* r = SDL_CreateRenderer(w, 0, SDL_RENDERER_ACCELERATED);
+              if (!r) r = SDL_CreateRenderer(w, 0, 0);
+              if (!r) { SDL_Log("WYSPA_DIAG: renderer: %s", SDL_GetError()); SDL_DestroyWindow(w); SDL_Quit(); return 22; }
+              SDL_Log("WYSPA_DIAG: renderer ready; green screen means SDL is alive");
+              bool running = true;
+              while (running) {
+                  SDL_Event e;
+                  while (SDL_PollEvent(&e)) if (e.type == SDL_QUIT) running = false;
+                  SDL_SetRenderDrawColor(r, 20, 190, 90, 255);
+                  SDL_RenderClear(r);
+                  SDL_RenderPresent(r);
+                  SDL_Delay(16);
+              }
+              SDL_DestroyRenderer(r);
+              SDL_DestroyWindow(w);
+              SDL_Quit();
+              return 0;
+          }
+          '''
+          Path("ps4_native/src/main.cpp").write_text(minimal)
           # OpenOrbis uses FreeBSD ABI; select SDL's PS4 endian header branch.
           makefile = Path("ps4_native/Makefile")
           mk = makefile.read_text()
@@ -213,7 +245,7 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: Wyspa-Przygod-PS4-PKG
+          name: Wyspa-Przygod-PS4-DIAGNOSTYKA-SDL2
           path: |
             ps4_native/IV0000-WYSP00001_00-WYSPAPRZYGOD0001.pkg
             ps4_native/eboot.bin
