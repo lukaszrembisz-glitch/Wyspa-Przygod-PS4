@@ -153,7 +153,9 @@ jobs:
           int main() {
               setvbuf(stdout, nullptr, _IONBF, 0);
               sceKernelUsleep(2 * 1000000);
-              return 0;
+              for (;;) {
+                  sceKernelUsleep(1000000);
+              }
           }
           '''
           Path("ps4_native/src/main.cpp").write_text(native)
@@ -224,7 +226,7 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: Wyspa-Przygod-PS4-DIAGNOSTYKA-SDL2
+          name: Wyspa-Przygod-PS4-DIAGNOSTYKA-NATIVE
           path: |
             ps4_native/IV0000-WYSP00001_00-WYSPAPRZYGOD0001.pkg
             ps4_native/eboot.bin
