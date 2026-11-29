@@ -54,6 +54,16 @@ jobs:
           # by this project's Makefile; never generate placeholder PRX files.
           python3 - <<'PY'
           from pathlib import Path
+          # OpenOrbis uses FreeBSD ABI; select SDL's PS4 endian header branch.
+          makefile = Path("ps4_native/Makefile")
+          mk = makefile.read_text()
+          if "-D__PS4__" not in mk:
+              mk = mk.replace(
+                  "CFLAGS      := --target=x86_64-pc-freebsd12-elf",
+                  "CFLAGS      := -D__PS4__ --target=x86_64-pc-freebsd12-elf",
+                  1,
+              )
+              makefile.write_text(mk)
           p = Path("ps4_native/bootstrap_and_build.sh")
           s = p.read_text()
           anchor = '  export OO_PS4_TOOLCHAIN="$SDK_ROOT"'
