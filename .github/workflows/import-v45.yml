@@ -1,0 +1,66 @@
+name: Import Wyspa Przygód v45 archive
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'Wyspa_Przygod_GitHub_RepoRoot_v45.zip'
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  import:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Validate and extract project archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          ARCHIVE="Wyspa_Przygod_GitHub_RepoRoot_v45.zip"
+          test -s "$ARCHIVE"
+          python3 - <<'PY'
+          import zipfile
+          p = "Wyspa_Przygod_GitHub_RepoRoot_v45.zip"
+          with zipfile.ZipFile(p) as z:
+              bad = z.testzip()
+              if bad:
+                  raise SystemExit(f"Corrupt ZIP member: {bad}")
+              for item in z.infolist():
+                  name = item.filename.replace("\\", "/")
+                  if name.startswith("/") or any(part == ".." for part in name.split("/")):
+                      raise SystemExit(f"Unsafe archive path: {item.filename}")
+              print(f"Validated {len(z.infolist())} archive entries")
+          PY
+          mkdir -p "$RUNNER_TEMP/wyspa-v45"
+          unzip -q "$ARCHIVE" -d "$RUNNER_TEMP/wyspa-v45"
+          test -f "$RUNNER_TEMP/wyspa-v45/ps4_native/src/main.cpp"
+          test -f "$RUNNER_TEMP/wyspa-v45/ps4_native/run_checks.sh"
+          cp -a "$RUNNER_TEMP/wyspa-v45/." "$GITHUB_WORKSPACE/"
+          rm -f "$ARCHIVE"
+
+      - name: Commit imported source tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No source changes to import."
+            exit 0
+          fi
+          git commit -m "Import complete Wyspa Przygód v45 source tree"
+          git push
+
+      - name: Start PS4 container build
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh workflow run build-container.yml --ref main
