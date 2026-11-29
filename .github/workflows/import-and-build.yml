@@ -49,6 +49,36 @@ jobs:
         run: |
           set -euo pipefail
           set -o pipefail
+          # OpenOrbis v0.5.4 also ships the signed runtime module stubs in
+          # src/modules. Stage those exact SDK files at the legacy path used
+          # by this project's Makefile; never generate placeholder PRX files.
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("ps4_native/bootstrap_and_build.sh")
+          s = p.read_text()
+          anchor = '  export OO_PS4_TOOLCHAIN="$SDK_ROOT"'
+          patch = '''
+            # v0.5.4 source tree carries runtime module PRXs in src/modules.
+            MODULE_SOURCE="$SDK_ROOT/src/modules"
+            MODULE_DEST="$SDK_ROOT/bin/data/modules"
+            mkdir -p "$MODULE_DEST"
+            for module in libc.prx libSceFios2.prx; do
+              if [[ ! -s "$MODULE_DEST/$module" && -s "$MODULE_SOURCE/$module" ]]; then
+                cp "$MODULE_SOURCE/$module" "$MODULE_DEST/$module"
+              fi
+              [[ -s "$MODULE_DEST/$module" ]] || {
+                echo "Required OpenOrbis module missing in src/modules and bin/data/modules: $module" >&2
+                exit 3
+              }
+              echo "Using verified OpenOrbis SDK module: $MODULE_DEST/$module"
+            done
+          '''
+          if patch.strip() not in s:
+              if anchor not in s:
+                  raise SystemExit("Cannot patch bootstrap: SDK root anchor not found")
+              s = s.replace(anchor, anchor + "\\n" + patch.rstrip(), 1)
+              p.write_text(s)
+          PY
           docker run --rm --platform linux/amd64 \
             --user "$(id -u):$(id -g)" \
             -e HOME=/tmp/wyspa-home \
