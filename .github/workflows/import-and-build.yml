@@ -1,0 +1,90 @@
+name: Import and build Wyspa Przygód PS4
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "Wyspa_Przygod_GitHub_RepoRoot_v45.zip"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wyspa-przygod-import-build
+  cancel-in-progress: false
+
+jobs:
+  import-and-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify and extract project archive
+        run: |
+          set -euo pipefail
+          test -s Wyspa_Przygod_GitHub_RepoRoot_v45.zip
+          unzip -t Wyspa_Przygod_GitHub_RepoRoot_v45.zip
+          unzip -o Wyspa_Przygod_GitHub_RepoRoot_v45.zip -d .
+          test -s ps4_native/Dockerfile.build
+          test -s ps4_native/bootstrap_and_build.sh
+          test -s ps4_native/run_checks.sh
+
+      - name: Run source and gameplay checks
+        run: |
+          set -euo pipefail
+          bash ps4_native/run_checks.sh
+
+      - name: Build isolated OpenOrbis host image
+        run: |
+          docker build --platform linux/amd64 \
+            -f ps4_native/Dockerfile.build \
+            -t wyspa-przygod-openorbis:ci .
+
+      - name: Build SDL2, EBOOT and PKG inside container
+        run: |
+          set -euo pipefail
+          set -o pipefail
+          docker run --rm --platform linux/amd64 \
+            --user "$(id -u):$(id -g)" \
+            -e HOME=/tmp/wyspa-home \
+            -e WORK=/tmp/wyspa-build-deps \
+            -e INSTALL_LEGACY_DOTNET=1 \
+            -e PS4_TOOLCHAIN_PREFIX=/usr/lib/llvm-12 \
+            -e OPENSSL11_PREFIX=/opt/openorbis-ssl11 \
+            -v "$GITHUB_WORKSPACE:/workspace" \
+            -w /workspace \
+            wyspa-przygod-openorbis:ci \
+            bash -lc 'mkdir -p "$HOME" "$WORK"; bash ps4_native/check-container-environment.sh; bash ps4_native/bootstrap_and_build.sh' \
+            2>&1 | tee ps4_native/build-container.log
+          test -s ps4_native/eboot.bin
+          test -s ps4_native/IV0000-WYSP00001_00-WYSPAPRZYGOD0001.pkg
+          EBOOT_PATH=ps4_native/eboot.bin \
+            PKG_PATH=ps4_native/IV0000-WYSP00001_00-WYSPAPRZYGOD0001.pkg \
+            MANIFEST_PATH=ps4_native/build-manifest-container.txt \
+            bash ps4_native/write_build_manifest.sh
+
+      - name: Upload PKG, EBOOT and build evidence
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Wyspa-Przygod-PS4-PKG
+          path: |
+            ps4_native/IV0000-WYSP00001_00-WYSPAPRZYGOD0001.pkg
+            ps4_native/eboot.bin
+            ps4_native/build-manifest-container.txt
+            ps4_native/build-container.log
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Wyspa-Przygod-PS4-build-diagnostics
+          path: |
+            ps4_native/build-container.log
+            ps4_native/build.log
+          if-no-files-found: warn
+          retention-days: 14
